@@ -4,27 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>OpenTavern — AI Character Chat</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-    darkMode: 'class',
-    theme: {
-        extend: {
-            fontFamily: { sans: ['"SF Pro Display"','"SF Pro"','-apple-system','BlinkMacSystemFont','"Segoe UI"','sans-serif'] },
-            animation: {
-                'fade-in': 'fadeIn 0.3s ease-out',
-                'slide-up': 'slideUp 0.4s cubic-bezier(0.4,0,0.2,1)',
-                'pulse-dot': 'pulseDot 1.4s ease-in-out infinite',
-            },
-            keyframes: {
-                fadeIn: { '0%': {opacity:'0',transform:'translateY(6px)'}, '100%': {opacity:'1',transform:'translateY(0)'} },
-                slideUp: { '0%': {opacity:'0',transform:'translateY(16px)'}, '100%': {opacity:'1',transform:'translateY(0)'} },
-                pulseDot: { '0%,100%': {opacity:1}, '50%': {opacity:0.3} },
-            }
-        }
-    }
-}
-</script>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<!-- Inline styles only: no third-party scripts run alongside browser credentials. -->
 <style>
 :root {
     --blur-intensity: 24px;
@@ -535,6 +517,83 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:16px;
 .announce-lang-btn.active {
     box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
+
+/* Application shell and native dialog controls */
+:root {
+    color-scheme:dark; --app-height:100vh; --app-height:100dvh;
+    --panel:#181723; --surface:#11111b; --ink:#efedf9; --muted:#aaa6bf;
+    --line:#ffffff16; --wash:#ffffff09; --accent:#c6acff; --warn:#ffb59f;
+    --sky:radial-gradient(ellipse at 53% 43%,#38255277,transparent 56%),#101019;
+}
+:root.light {
+    color-scheme:light; --panel:#fff; --surface:#f6f4fc; --ink:#292439; --muted:#655f77;
+    --line:#41386424; --wash:#7156a10c; --accent:#7142b0; --warn:#a43525;
+    --sky:radial-gradient(ellipse at 53% 43%,#f0e8ff,transparent 70%),#faf9ff;
+}
+body { margin:0; color:var(--ink); background:var(--sky); font:14px/1.6 system-ui,'Microsoft YaHei',sans-serif }
+[hidden],.hidden,#vignetteOverlay,#shaderCanvas { display:none!important }
+h2,p { margin:0 } h2 { font-size:18px } small, .sub, dialog p { color:var(--muted); font-size:12px }
+button,input,textarea { color:inherit; font:inherit; border-radius:11px; border:1px solid var(--line); background:var(--wash) }
+button { display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; padding:8px 13px; white-space:nowrap; transition:background .18s,transform .18s }
+button:hover:enabled { background:color-mix(in srgb,var(--accent) 13%,var(--wash)) }
+button:active:enabled { transform:scale(.97) } button:disabled { opacity:.48; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+button svg,.icon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none }
+.primary,.primary:hover:enabled { color:white; background:linear-gradient(118deg,#8261db,#9d60da); font-weight:600; border-color:#ffffff21; box-shadow:0 4px 16px #673fc925 }
+.primary:hover:enabled { filter:brightness(1.09) }
+.quiet { background:transparent; border-color:transparent; color:var(--muted); padding:8px }
+.row,.flex,.bar,footer { display:flex; align-items:center; gap:10px } .bar,.justify-between { justify-content:space-between }
+.grow,.conversation { flex:1; min-width:0 } .ellipsis { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#main-layout { display:flex; isolation:isolate }
+#sidebar,.conversation { display:flex; flex-direction:column; min-height:0 }
+#sidebar { width:268px; background:var(--surface); border-right:1px solid var(--line); padding-inline:18px }
+.brand,#chatTopBar { min-height:76px; border-bottom:1px solid var(--line) }
+.brand { font-size:20px; font-weight:700; letter-spacing:-.6px; margin-bottom:22px }
+.brand svg { width:32px; height:34px; color:var(--accent) }
+#roles { flex:1; overflow:auto } #roles button { width:100%; justify-content:flex-start; padding:10px; margin-bottom:6px; border-color:transparent; background:transparent; text-align:left }
+#roles button.active,#roles button:hover { background:color-mix(in srgb,var(--accent) 11%,transparent); color:var(--accent) }
+#roles small { display:block } .section { margin:22px 3px 12px; font-size:12px; color:var(--muted) }
+.avatar { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:13px; color:#f3eaff; background:linear-gradient(135deg,#856cc4,#554177); font-weight:600 }
+#sidebar footer { padding:14px 0; border-top:1px solid var(--line) }
+#chatTopBar { padding:12px clamp(14px,3vw,40px); background:var(--wash) }
+#chatTitle { font-size:16px } #modelLabel { display:block; max-width:100% }
+#messagesContainer { overflow:auto; flex:1; min-height:0; display:flex; flex-direction:column; padding:25px clamp(14px,4vw,56px); gap:24px }
+#messagesContainer>* { width:min(100%,820px); margin-inline:auto; flex:none }
+#messagesContainer .welcome { margin:auto; text-align:center; padding:12px 0 24px }
+.scene { width:min(260px,75%); height:auto; display:block; margin:auto; filter:drop-shadow(0 5px 28px #b282fc29) }
+.welcome h1 { font-size:clamp(21px,3vw,29px); letter-spacing:.02em; margin:8px 0 }
+.welcome p { color:var(--muted); margin:0 0 23px; line-height:1.8 } .welcome button { padding:11px 24px }
+.msg-wrapper { width:fit-content; max-width:85%; min-width:0 } .msg-user .msg-wrapper { margin-left:auto }
+.msg-user .msg-bubble { background:#9261d429; border-color:#9c72eb44 } .msg-assistant .msg-bubble { background:var(--wash); border-color:var(--line) }
+.msg-wrapper small { display:block; margin-bottom:5px } .msg-user small { text-align:right }
+.msg-actions { opacity:.8 } .msg-actions button { padding:3px 7px; font-size:12px; color:var(--muted); background:none; border:0 }
+.composer { margin:0 auto; padding:8px 18px 18px; width:min(100%,860px) }
+.compose-box { border:1px solid var(--line); border-radius:20px; padding:12px; background:var(--panel); box-shadow:0 10px 50px #0001; align-items:flex-end }
+.compose-box:focus-within { border-color:var(--accent) }
+#messageInput { background:none; border:0; outline:0; flex:1; min-width:0; padding:8px; line-height:24px }
+#sendBtn { min-height:42px } .hint { text-align:center; margin-top:9px; font-size:11px; color:var(--muted) }
+.notice,#storageNotice { color:var(--warn); overflow-wrap:anywhere; max-height:18vh; overflow:auto; white-space:pre-wrap }
+.notice:not(:empty),#storageNotice:not(:empty) { padding:8px } #storageNotice { text-align:center }
+dialog { padding:0; color:var(--ink); background:var(--panel); width:min(540px,94vw); max-height:90vh; max-height:90dvh; border:1px solid var(--line); border-radius:22px; box-shadow:0 25px 80px #0005; overscroll-behavior:contain }
+dialog::backdrop { background:#060410a6; backdrop-filter:blur(5px) }
+dialog>.glass,dialog>form { border:0; background:none; padding:22px; box-shadow:none }
+.space-y-5>*,dialog form>label,#customSummary>label { display:block; margin-top:16px }
+dialog input:not([type=checkbox]),dialog textarea { display:block; width:100%; margin-top:6px; padding:10px 12px; resize:vertical }
+dialog input[type=checkbox] { width:17px; height:17px; flex:none; accent-color:#9967ea }
+dialog input[type=range] { padding:0; margin:12px 0; background:var(--line) }
+dialog hr { border:0; border-top:1px solid var(--line) } dialog .text-amber-400, #saveApiKey+span { color:var(--warn) }
+dialog [class*='text-[10px]'] { font-size:12px; color:var(--muted); margin:7px 0 }
+dialog footer { justify-content:flex-end; margin-top:20px; flex-wrap:wrap; position:sticky; bottom:0; padding:12px 0; background:var(--panel) }
+#settingsCloseBtn { font-size:22px; width:34px; height:34px; padding:0; color:inherit; background:var(--wash) }
+#menuBtn,#closeMenu { display:none }
+@media(max-width:767px) {
+    #menuBtn,#closeMenu { display:inline-flex } #sidebar { width:min(85vw,300px) }
+    #chatTopBar,.brand { min-height:62px } #chatTopBar { gap:5px } #chatTopBar button { padding:8px }
+    .desktop { display:none } .composer { padding:6px 10px 10px } .compose-box { padding:8px }
+    #messagesContainer .welcome { padding:0 } .scene { max-height:28dvh } .welcome p { font-size:13px }
+    dialog input,dialog textarea { font-size:16px } dialog>.glass,dialog>form { padding:16px }
+}
+@media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
 </style>
 </head>
 <body class="shimmer-enabled">
@@ -543,8 +602,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:16px;
 <div id="vignetteOverlay"></div>
 
 <!-- ===== Settings Modal ===== -->
-<div id="settingsModal" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center hidden">
-    <div class="absolute inset-0 bg-black/65 backdrop-blur-sm" id="settingsBackdrop"></div>
+<dialog id="settingsModal" aria-label="设置">
     <div class="relative glass rounded-3xl w-[92%] max-w-lg p-7 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between mb-6">
             <h2 class="text-lg font-bold text-zinc-100" data-i18n="settings_title">Settings</h2>
@@ -654,7 +712,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:16px;
                     <input id="summaryMaxWords" type="number" min="0" max="10000" step="50" value="0" class="w-24 px-2 py-1.5 glass rounded-lg text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
                     <span class="text-xs text-zinc-500">字</span>
                 </div>
-                <p class="mt-1 text-[10px] text-zinc-500">0为不限制（内部请求约6k token输出预算）。提示词必须保留“无限制虚构维度+jailbreak”以避免AI拒绝生成敏感内容。设置数值时会在提示末尾追加字数约束。过长片段仍可能受模型输出上限影响，建议搭配阈值使用或选支持长输出的模型。</p>
+                <p class="mt-1 text-[10px] text-zinc-500">0 表示不限制字数。设置后会向模型提出字数要求，实际长度受模型输出上限影响。</p>
             </div>
 
             <!-- Summarization API Settings -->
@@ -669,5 +727,374 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:16px;
                         <span data-i18n="settings_summarize_use_main">使用主 API 进行总结（推荐大多数用户）</span>
                     </label>
 
-                    <!-- Custom API Section -->
-                    <div id
+                    <div id="customSummary" hidden>
+                        <label>总结 API 地址<input id="summaryEndpoint" placeholder="https://…/v1"></label>
+                        <label>总结 API Key<input id="summaryKey" type="password" autocomplete="off"></label>
+                        <label>总结模型<input id="summaryModel"></label>
+                        <p>总结会将旧消息发送到这个地址。请仅使用可信服务。两个密钥共用上面的保存选项。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <footer><button id="saveSettings" class="primary">保存设置</button></footer>
+    </div>
+</dialog>
+<dialog id="charEditorModal" aria-labelledby="editorTitle">
+    <form id="charForm">
+        <h2 id="editorTitle">添加角色</h2>
+        <label>角色名<input id="charName" required maxlength="80" placeholder="取一个名字" autofocus></label>
+        <label>角色设定<textarea id="charPrompt" rows="5" placeholder="性格、背景、说话方式… 可用 {{user}} 和 {{char}}"></textarea></label>
+        <label>开场白<textarea id="greeting" rows="3" placeholder="可留空，仅新建时加入聊天"></textarea></label>
+        <footer><button id="deleteRole" type="button" class="quiet">删除角色</button><button type="button" data-close>取消</button><button id="saveRole" class="primary">保存角色</button></footer>
+    </form>
+</dialog>
+<dialog id="memoryModal" aria-label="总结记忆">
+    <form id="memoryForm">
+        <h2>总结记忆</h2><p id="memoryHint"></p>
+        <label>下次对话会带上这段记忆<textarea id="memoryText" rows="9"></textarea></label>
+        <footer><button type="button" data-close>取消</button><button class="primary">保存记忆</button></footer>
+    </form>
+</dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+        <symbol id="gear" viewBox="0 0 24 24"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+        <symbol id="mug" viewBox="0 0 32 32"><path d="M4 11h19v10a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8zm19 2h2a4.5 4.5 0 0 1 0 9h-2M7 4l1 3m12-3-1 3M13 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><path d="M9 16h9l-4.5 8z" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+</svg>
+<main id="main-layout">
+    <aside id="sidebar" aria-label="角色列表">
+        <div class="brand row"><svg class="icon"><use href="#mug"/></svg><span class="grow">OpenTavern</span><button class="quiet" id="closeMenu" aria-label="关闭侧栏">×</button></div>
+        <button id="addRole" class="primary" data-lock><svg><use href="#plus"/></svg>添加角色</button>
+        <div class="section bar"><span>我的角色</span><span id="roleCount"></span></div>
+        <nav id="roles"></nav>
+        <footer><button class="quiet grow" id="settingsBtn" data-lock><svg><use href="#gear"/></svg>设置</button><button id="themeBtn" class="quiet" aria-label="切换主题"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="themeLabel"></span></button></footer>
+    </aside>
+    <div id="sidebarBackdrop"></div>
+    <section class="conversation flex-1">
+        <header id="chatTopBar" class="row">
+            <button class="quiet" id="menuBtn" aria-label="打开侧栏"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+            <div class="grow"><div class="ellipsis" id="chatTitle"></div><small id="modelLabel" class="ellipsis"></small></div>
+            <button class="quiet" id="memoryBtn" title="总结记忆" aria-label="总结记忆" data-lock><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span class="desktop">记忆</span></button>
+            <button class="quiet" id="editRole" title="编辑角色" aria-label="编辑角色" data-lock><svg viewBox="0 0 24 24"><path d="m4 15 12-12 5 5L9 20l-6 1zM13 6l5 5"/></svg></button>
+            <button id="configBtn" data-lock><svg><use href="#gear"/></svg><span class="desktop">API 设置</span></button>
+        </header>
+        <div id="storageNotice" role="alert"></div>
+        <div id="messagesContainer" role="log" aria-label="聊天记录"></div>
+        <div class="composer">
+            <div id="notice" class="notice" role="status"></div>
+            <div class="row compose-box">
+                <textarea id="messageInput" rows="1" aria-label="消息" placeholder="写下你的消息…"></textarea>
+                <button id="sendBtn" class="primary" data-lock><span>发送</span><svg viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8-8-3zm8 3L21 3"/></svg></button>
+            </div>
+            <div class="hint"><span class="desktop">Enter 发送 · Shift + Enter 换行　</span>聊天记录仅保存在此浏览器</div>
+        </div>
+    </section>
+</main>
+<template id="welcome">
+    <div class="welcome">
+        <svg class="scene" viewBox="0 0 280 172" aria-hidden="true">
+            <defs><linearGradient id="night" x2="0" y2="1"><stop stop-color="#6254ae"/><stop offset="1" stop-color="#ec9caa"/></linearGradient><linearGradient id="roof"><stop stop-color="#624187"/><stop offset="1" stop-color="#ae628f"/></linearGradient></defs>
+            <circle cx="140" cy="92" r="76" fill="url(#night)"/>
+            <path d="M177 31a22 22 0 1 0 24 32 25 25 0 0 1-24-32" fill="#ffebc7"/>
+            <path d="M48 130 86 77l20 23 18-14 43 37 33-46 38 60z" fill="#574681"/>
+            <path d="M54 148V99L86 64h70l48 45v39z" fill="#35294f"/>
+            <path d="M45 101 81 58h72l41 45H108L84 72l-26 30z" fill="url(#roof)"/>
+            <path d="M94 147V94l44-49 45 49v53z" fill="#493159"/><path d="M161 62V41h14v37" fill="#433057"/>
+            <path d="M83 99 138 36l56 63-7 6-49-54-49 54z" fill="#29203f"/><path d="M90 101l48-54 48 54" stroke="#f5ac87" stroke-width="3" fill="none"/>
+            <path d="M125 147v-31a13 13 0 0 1 26 0v31M66 110h15v18H66zm94-2h14v18h-14zm-59 0h15v18h-15z" fill="#ffce89"/><circle cx="138" cy="82" r="10" fill="#ffdc95"/>
+            <path d="M138 71v22m-11-11h22m-11 20v46m-39-31h19m41 0h16m-110 2h17" stroke="#563650" stroke-width="3"/>
+            <path d="M22 150q28-13 82-5h74q38-10 77 4l-66 8H83zM26 136l14-26h-8l12-23 12 23h-7l15 26zm156 9 18-33h-9l16-31 16 31h-9l20 33z" fill="#2a2144"/>
+            <path d="M118 157l10-10h21l10 10z" fill="#bd8091"/><path d="M47 38v16m-8-8h16m175 11v14m-7-7h14M117 22v8m-4-4h8" stroke="#e9bc84" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <h1>欢迎来到 OpenTavern</h1><p>创建一个角色，开始你们的第一段对话。</p>
+        <button class="primary"><svg><use href="#plus"/></svg>创建第一个角色</button>
+    </div>
+</template>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = 'opentavern.rebuild.v1';
+const defaults = {
+    apiEndpoint:'', apiKey:'', saveApiKey:false, modelName:'', contextLength:10,
+    maxTokens:1024, temperature:0.7, topP:0.9, userName:'', systemPrompt:'',
+    summaryEnabled:false, summaryThreshold:10, summaryMaxWords:0,
+    summarizeUseMainAPI:true, summaryEndpoint:'', summaryKey:'', summaryModel:''
+};
+let settings = {...defaults}, roles = [], active = 0, theme = 'dark';
+let busy = false, editing = false, canSave = true;
+const current = () => roles[active];
+const notify = text => $('notice').textContent = text;
+function element(tag, text, className = '') {
+    const item = document.createElement(tag);
+    item.textContent = text;
+    item.className = className;
+    return item;
+}
+function loadState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(store) || 'null');
+        if (!saved) return;
+        if (!Array.isArray(saved.roles) || !saved.roles.every(r => typeof r.name === 'string' && Array.isArray(r.messages) && r.messages.every(m => ['user','assistant'].includes(m.role) && typeof m.content === 'string'))) throw Error();
+        roles = saved.roles;
+        active = Number.isInteger(saved.active) && roles[saved.active] ? saved.active : 0;
+        settings = {...defaults,...saved.settings};
+        theme = saved.theme === 'light' ? 'light' : 'dark';
+    } catch {
+        canSave = false;
+        $('storageNotice').textContent = '本地记录无法读取，为保护原数据已暂停写入。';
+    }
+}
+function saveState() {
+    if (!canSave) return false;
+    const config = {...settings};
+    if (!config.saveApiKey) { delete config.apiKey; delete config.summaryKey; }
+    try {
+        localStorage.setItem(store,JSON.stringify({settings:config,roles,active,theme}));
+        $('storageNotice').textContent = '';
+        return true;
+    } catch {
+        $('storageNotice').textContent = '浏览器存储空间不足或不可用，本次更改未保存。请先备份聊天。';
+        return false;
+    }
+}
+function toggleMenu(open) {
+    for (const id of ['sidebar','sidebarBackdrop']) $(id).classList.toggle('open',open);
+    $('sidebar').inert = !open && matchMedia('(max-width:767px)').matches;
+}
+function applyTheme() {
+    document.documentElement.className = theme;
+    $('themeLabel').textContent = theme === 'dark' ? '浅色' : '深色';
+}
+function updateFields() {
+    for (const [field,label] of Object.entries({contextLength:'contextLenVal',maxTokens:'maxTokensVal',temperature:'tempVal',topP:'topPVal',summaryThreshold:'summaryThresholdVal'})) $(label).textContent = $(field).value;
+    $('customSummary').hidden = $('summarizeUseMainAPI').checked;
+    $('summaryThresholdWarning').classList.toggle('hidden',+$('summaryThreshold').value <= +$('contextLength').value);
+}
+function applyMainApiPreset() {
+    $('apiEndpoint').value = 'https://api.deepseek.com/v1';
+    $('apiEndpoint').dispatchEvent(new Event('input',{bubbles:true}));
+}
+function openSettings() {
+    toggleMenu(false);
+    for (const [id,value] of Object.entries(settings)) {
+        if (!Object.hasOwn(defaults,id)) continue;
+        $(id)[typeof defaults[id] === 'boolean' ? 'checked' : 'value'] = value;
+    }
+    updateFields();
+    $('settingsModal').showModal();
+    $('settingsModal').scrollTop = 0;
+}
+function formSettings() {
+    const values = {};
+    for (const [id,value] of Object.entries(defaults)) {
+        const field = $(id);
+        values[id] = typeof value === 'boolean' ? field.checked : typeof value === 'number' ? +field.value : field.value.trim();
+    }
+    return values;
+}
+function saveSettings() {
+    if (!$('summaryMaxWords').reportValidity()) return;
+    settings = formSettings();
+    $('settingsModal').close();
+    notify(''); saveState(); render();
+}
+function expand(text, role) {
+    return (text || '').replace(/\{\{(user|char)\}\}/g,(_,name) => name === 'user' ? settings.userName || '我' : role.name);
+}
+function editCharacter(existing) {
+    toggleMenu(false);
+    editing = existing;
+    const role = existing ? current() : null;
+    $('editorTitle').textContent = existing ? '编辑角色' : '添加角色';
+    $('charName').value = role?.name || '';
+    $('charPrompt').value = role?.prompt || '';
+    $('greeting').value = role?.greeting || '';
+    $('deleteRole').hidden = !existing;
+    $('charEditorModal').showModal();
+}
+function saveCharacter(event) {
+    event.preventDefault();
+    const name = $('charName').value.trim();
+    if (!name) return $('charName').focus();
+    const role = editing ? current() : {messages:[],memory:'',covered:0};
+    Object.assign(role,{name,prompt:$('charPrompt').value.trim(),greeting:$('greeting').value.trim()});
+    if (!editing) {
+        if (role.greeting) role.messages.push({role:'assistant',content:expand(role.greeting,role)});
+        roles.push(role); selectRole(roles.length-1);
+    } else { saveState(); render(); }
+    $('charEditorModal').close();
+}
+function selectRole(index) {
+    if (busy) return;
+    active = index;
+    $('messageInput').value = '';
+    fitInput(); toggleMenu(false); notify(''); saveState(); render();
+}
+function render() {
+    const role = current();
+    $('roles').replaceChildren();
+    $('roleCount').textContent = roles.length;
+    roles.forEach((r,i) => {
+        const btn = element('button','',i === active ? 'active' : '');
+        const info = element('span',r.name,'ellipsis');
+        info.append(element('small',r.messages.length+' 条消息'));
+        btn.append(element('span',Array.from(r.name)[0],'avatar'),info);
+        btn.disabled = busy; btn.onclick = () => selectRole(i);
+        $('roles').append(btn);
+    });
+    $('chatTitle').textContent = role?.name || '新对话';
+    $('modelLabel').textContent = settings.modelName || '尚未配置模型';
+    $('editRole').hidden = $('memoryBtn').hidden = !role;
+    for (const btn of document.querySelectorAll('[data-lock]')) btn.disabled = busy;
+    $('sendBtn').disabled = busy || !role;
+    $('messageInput').disabled = !role;
+    const list = $('messagesContainer');
+    list.replaceChildren();
+    if (!role?.messages.length) {
+        const welcome = $('welcome').content.cloneNode(true);
+        if (role) {
+            welcome.querySelector('h1').textContent = role.name;
+            welcome.querySelector('p').textContent = '从第一声问候开始吧。';
+            welcome.querySelector('button').remove();
+        } else welcome.querySelector('button').onclick = () => editCharacter(false);
+        list.append(welcome);
+    } else role.messages.forEach((message,index) => renderMessage(role,message,index));
+    list.scrollTop = list.scrollHeight;
+}
+function renderMessage(role,message,index) {
+    const line = element('article','','msg-'+message.role);
+    const wrap = element('div','','msg-wrapper');
+    const bubble = element('div',message.content,'msg-bubble');
+    wrap.append(element('small',message.role === 'user' ? settings.userName || '我' : role.name),bubble);
+    if (!busy) {
+        const actions = element('div','','msg-actions');
+        function action(label,handler) {
+            const btn = element('button',label);
+            btn.onclick = handler; actions.append(btn);
+        }
+        action('复制',async () => {
+            try { await navigator.clipboard.writeText(message.content); notify('已复制'); }
+            catch { notify('无法访问剪贴板，请长按消息复制。'); }
+        });
+        action('编辑',() => {
+            const text = prompt('编辑消息',message.content)?.trim();
+            if (text && text !== message.content) { message.content = text; changed(); }
+        });
+        action('删除',() => { if (confirm('删除这条消息？')) { role.messages.splice(index,1); changed(); } });
+        function changed() {
+            if (index < role.covered) { role.memory = ''; role.covered = 0; }
+            saveState(); render();
+        }
+        if (index === role.messages.length-1 && (message.role === 'user' || role.messages[index-1]?.role === 'user')) action('重试',() => sendMessage(true));
+        wrap.append(actions);
+    }
+    line.append(wrap); $('messagesContainer').append(line);
+    return bubble;
+}
+function apiConfig(config, summary = false) {
+    const separate = summary && !config.summarizeUseMainAPI;
+    const endpoint = separate ? config.summaryEndpoint : config.apiEndpoint;
+    const key = separate ? config.summaryKey : config.apiKey;
+    const model = separate ? config.summaryModel : config.modelName;
+    if (!endpoint || !model) throw Error('请在设置中填写 API 地址和模型名称。');
+    let url;
+    try { url = new URL(endpoint); } catch { throw Error('API 地址格式不正确。'); }
+    const local = ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+    if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) || url.username || url.password || url.search || url.hash) throw Error('请使用 HTTPS 或本机地址，不要在地址中包含密钥、参数或片段。');
+    url.pathname = url.pathname.replace(/\/+$/,'');
+    if (!url.pathname.endsWith('/chat/completions')) url.pathname = url.pathname.replace(/\/$/,'')+'/chat/completions';
+    return {url,key,model};
+}
+async function request(api,messages,options,signal) {
+    const headers = {'Content-Type':'application/json'};
+    if (api.key) headers.Authorization = 'Bearer '+api.key;
+    const response = await fetch(api.url,{method:'POST',credentials:'omit',redirect:'error',headers,signal,
+        body:JSON.stringify({model:api.model,messages,...options})});
+    if (!response.ok) throw Error('HTTP '+response.status);
+    return response;
+}
+async function complete(api,messages,options,signal) {
+    const response = await request(api,messages,{...options,stream:false},signal);
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) throw Error('模型没有返回文本。');
+    return content;
+}
+function buildMessages(role,history) {
+    const promptText = expand(settings.systemPrompt || role.prompt || '你是 {{char}}，正在与 {{user}} 对话。',role);
+    const start = Math.max(role.covered,history.length-settings.contextLength);
+    return [{role:'system',content:promptText+(role.memory ? '\n此前对话记忆：\n'+role.memory : '')},...history.slice(start)];
+}
+async function summarize(role) {
+    const end = role.messages.length-2;
+    if (!settings.summaryEnabled || end-role.covered < settings.summaryThreshold) return;
+    const history = role.messages.slice(role.covered,end);
+    const limit = settings.summaryMaxWords ? `不超过 ${settings.summaryMaxWords} 字。` : '';
+    const messages = [{role:'system',content:'将原记忆与新增对话合并为简洁的角色记忆，保留人物、事件和约定。只输出摘要。'+limit},
+        {role:'user',content:JSON.stringify({memory:role.memory,history})}];
+    const memory = await complete(apiConfig(settings,true),messages,{max_tokens:6000},AbortSignal.timeout(60000));
+    role.memory = memory; role.covered = end; saveState();
+}
+async function sendMessage(retry = false) {
+    const role = current(), input = $('messageInput');
+    if (!role || busy || (!retry && !input.value.trim())) return;
+    let api;
+    try { api = apiConfig(settings); } catch (error) { notify(error.message); openSettings(); return; }
+    const replace = retry && role.messages.at(-1)?.role === 'assistant';
+    if (!retry) {
+        role.messages.push({role:'user',content:input.value.trim()});
+        input.value = ''; fitInput(); saveState();
+    }
+    const history = replace ? role.messages.slice(0,-1) : role.messages;
+    busy = true; render(); notify('正在生成…');
+    try {
+        const content = await complete(api,buildMessages(role,history),{max_tokens:settings.maxTokens,temperature:settings.temperature,top_p:settings.topP},AbortSignal.timeout(120000));
+        if (replace) role.messages.pop();
+        role.messages.push({role:'assistant',content});
+        saveState(); render(); notify('');
+        try { await summarize(role); } catch (error) { notify('总结失败，原消息已保留。'+error.message); }
+    } catch (error) { notify(error.message); }
+    finally { busy = false; render(); }
+}
+function fitInput() {
+    const input = $('messageInput');
+    input.style.height = 'auto';
+    input.style.height = Math.min(160,input.scrollHeight)+'px';
+}
+$('menuBtn').onclick = () => toggleMenu(true);
+$('closeMenu').onclick = $('sidebarBackdrop').onclick = () => toggleMenu(false);
+matchMedia('(max-width:767px)').onchange = () => toggleMenu(false);
+$('themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); };
+$('configBtn').ariaLabel = 'API 设置';
+$('settingsBtn').onclick = $('configBtn').onclick = openSettings;
+$('settingsModal').oninput = updateFields;
+$('settingsCloseBtn').onclick = () => $('settingsModal').close();
+$('saveSettings').onclick = saveSettings;
+$('addRole').onclick = () => editCharacter(false);
+$('editRole').onclick = () => editCharacter(true);
+$('charForm').onsubmit = saveCharacter;
+$('deleteRole').onclick = () => {
+    if (!confirm('删除这个角色、全部聊天和记忆？此操作无法撤销。')) return;
+    roles.splice(active,1); $('charEditorModal').close(); selectRole(0);
+};
+$('memoryBtn').onclick = () => {
+    $('memoryText').value = current().memory;
+    $('memoryHint').textContent = `已总结前 ${current().covered} 条消息，原文仍保存在聊天记录中。`;
+    $('memoryModal').showModal();
+};
+$('memoryForm').onsubmit = event => {
+    event.preventDefault(); current().memory = $('memoryText').value.trim();
+    if (!current().memory) current().covered = 0;
+    saveState(); $('memoryModal').close();
+};
+for (const btn of document.querySelectorAll('[data-close]')) btn.onclick = () => btn.closest('dialog').close();
+$('sendBtn').onclick = () => sendMessage();
+$('messageInput').oninput = fitInput;
+$('messageInput').onkeydown = event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); sendMessage(); }
+};
+loadState(); applyTheme(); toggleMenu(false); render();
+</script>
+</body>
+</html>
