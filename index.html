@@ -768,6 +768,11 @@ dialog footer { justify-content:flex-end; margin-top:20px; flex-wrap:wrap; posit
         <button id="addRole" class="primary" data-lock><svg><use href="#plus"/></svg>添加角色</button>
         <div class="section bar"><span>我的角色</span><span id="roleCount"></span></div>
         <nav id="roles"></nav>
+        <div class="row" style="padding:14px 0">
+            <button class="grow" id="importBtn" data-lock>导入 JSON</button>
+            <button class="grow" id="exportBtn" title="导出当前角色、聊天和记忆" data-lock>导出 JSON</button>
+            <input id="chatFile" hidden type="file" accept=".json,application/json">
+        </div>
         <footer><button class="quiet grow" id="settingsBtn" data-lock><svg><use href="#gear"/></svg>设置</button><button id="themeBtn" class="quiet" aria-label="切换主题"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="themeLabel"></span></button></footer>
     </aside>
     <div id="sidebarBackdrop"></div>
@@ -947,6 +952,7 @@ function render() {
     $('modelLabel').textContent = settings.modelName || '尚未配置模型';
     $('editRole').hidden = $('memoryBtn').hidden = !role;
     for (const btn of document.querySelectorAll('[data-lock]')) btn.disabled = busy;
+    $('exportBtn').disabled = busy || !role;
     $('sendBtn').disabled = busy || !role;
     $('messageInput').disabled = !role;
     const list = $('messagesContainer');
@@ -992,6 +998,51 @@ function renderMessage(role,message,index) {
     line.append(wrap); $('messagesContainer').append(line);
     return bubble;
 }
+// Backups never serialize the settings object or copy unknown fields into state.
+function exportChat() {
+    const {name,prompt,greeting,memory,covered,messages} = current();
+    const backup = {version:1,character:{name,prompt,greeting},memory,covered,
+        messages:messages.map(({role,content}) => ({role,content}))};
+    const json = JSON.stringify(backup,null,2);
+    const url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const link = element('a','');
+    link.href = url; link.download = `OpenTavern-${Date.now()}.json`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+function parseChat(data) {
+    const messages = Array.isArray(data) ? data : data?.messages;
+    if (!Array.isArray(messages) || messages.length > 50000 || messages.some(m =>
+        !['user','assistant'].includes(m?.role) || typeof m.content !== 'string')) throw Error();
+    const character = data.character || data;
+    const text = value => typeof value === 'string' ? value : '';
+    const name = text(character.name).trim() || text(data.characterName).trim() || '导入的对话';
+    const memory = text(data.memory);
+    const covered = memory && Number.isInteger(data.covered) && data.covered >= 0 && data.covered <= messages.length ? data.covered : 0;
+    return {name,prompt:text(character.prompt),greeting:text(character.greeting),memory,covered,
+        messages:messages.map(({role,content}) => ({role,content}))};
+}
+async function importChat(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || busy) return;
+    toggleMenu(false);
+    if (file.size > 16*1024*1024) return notify('文件过大，请选择 16 MB 以内的聊天 JSON。');
+    let role;
+    try { role = parseChat(JSON.parse((await file.text()).replace(/^\uFEFF/,''))); }
+    catch { return notify('导入失败，请检查 JSON 和消息的 role、content 字段。原聊天未更改。'); }
+    if (busy) return notify('正在生成，请稍后重新导入。');
+    const previous = active;
+    roles.push(role); active = roles.length-1;
+    if (!saveState()) {
+        roles.pop(); active = previous;
+        return notify('导入失败，无法存储新记录。原聊天未更改。');
+    }
+    selectRole(active); notify(`已新建副本，导入 ${role.messages.length} 条消息。`);
+}
+$('exportBtn').onclick = exportChat;
+$('importBtn').onclick = () => $('chatFile').click();
+$('chatFile').onchange = importChat;
 function apiConfig(config, summary = false) {
     const separate = summary && !config.summarizeUseMainAPI;
     const endpoint = separate ? config.summaryEndpoint : config.apiEndpoint;
