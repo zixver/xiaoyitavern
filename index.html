@@ -797,6 +797,7 @@ dialog footer { justify-content:flex-end; margin-top:20px; flex-wrap:wrap; posit
             <div id="notice" class="notice" role="status"></div>
             <div class="row compose-box">
                 <textarea id="messageInput" rows="1" aria-label="消息" placeholder="写下你的消息…"></textarea>
+                <button id="stopBtn" hidden>停止生成</button>
                 <button id="sendBtn" class="primary" data-lock><span>发送</span><svg viewBox="0 0 24 24"><path d="m3 10 18-7-7 18-3-8-8-3zm8 3L21 3"/></svg></button>
             </div>
             <div class="hint"><span class="desktop">Enter 发送 · Shift + Enter 换行　</span>聊天记录仅保存在此浏览器</div>
@@ -1138,8 +1139,48 @@ async function summarize(role) {
     const limit = settings.summaryMaxWords ? `不超过 ${settings.summaryMaxWords} 字。` : '';
     const messages = [{role:'system',content:'将原记忆与新增对话合并为简洁的角色记忆，保留人物、事件和约定。只输出摘要。'+limit},
         {role:'user',content:JSON.stringify({memory:role.memory,history})}];
+    notify('正在更新总结记忆…');
     const memory = await complete(apiConfig(settings,true),messages,{max_tokens:6000},AbortSignal.timeout(60000));
-    role.memory = memory; role.covered = end; saveState();
+    role.memory = memory; role.covered = end; saveState(); notify('');
+}
+let generation;
+function stopGeneration() {
+    generation?.abort();
+}
+$('stopBtn').onclick = stopGeneration;
+async function readStream(response,api,signal,append) {
+    if (response.headers.get('content-type')?.includes('application/json')) {
+        append(await readCompletion(response,api.key));
+        return;
+    }
+    if (!response.body) throw Error('服务端未返回响应体。');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    // Hold incomplete UTF-8 bytes and incomplete SSE lines across network reads.
+    try {
+        while (true) {
+            const {value,done} = await reader.read();
+            signal.throwIfAborted();
+            buffer += decoder.decode(value,{stream:!done});
+            const lines = buffer.split(/\r?\n/);
+            buffer = done ? '' : lines.pop();
+            for (const line of lines) {
+                if (!line.startsWith('data:')) continue;
+                const payload = line.slice(5).trim();
+                if (payload === '[DONE]') return;
+                if (!payload) continue;
+                const data = JSON.parse(payload);
+                if (data?.error) throw Error(`HTTP ${response.status} ${redact(serviceMessage(data),api.key)}`);
+                const part = data?.choices?.[0]?.delta?.content;
+                if (typeof part === 'string' && part) append(part);
+            }
+            if (done) break;
+        }
+    } finally {
+        reader.cancel().catch(() => {});
+        reader.releaseLock();
+    }
 }
 async function sendMessage(retry = false) {
     const role = current(), input = $('messageInput');
@@ -1152,15 +1193,43 @@ async function sendMessage(retry = false) {
         input.value = ''; fitInput(); saveState();
     }
     const history = replace ? role.messages.slice(0,-1) : role.messages;
+    const controller = generation = new AbortController();
+    const timer = setTimeout(() => controller.abort(new DOMException('timeout','TimeoutError')),180000);
+    const draft = {role:'assistant',content:''};
     busy = true; render(); notify('正在生成…');
+    $('stopBtn').hidden = false; $('sendBtn').hidden = true;
+    const list = $('messagesContainer');
+    const bubble = renderMessage(role,draft,history.length);
+    let finished = false;
     try {
-        const content = await complete(api,buildMessages(role,history),{max_tokens:settings.maxTokens,temperature:settings.temperature,top_p:settings.topP},AbortSignal.timeout(120000));
-        if (replace) role.messages.pop();
-        role.messages.push({role:'assistant',content});
-        saveState(); render(); notify('');
-        try { await summarize(role); } catch (error) { notify('总结失败，原消息已保留。'+explain(error)); }
-    } catch (error) { notify(explain(error)); }
-    finally { busy = false; render(); }
+        const response = await request(api,buildMessages(role,history),{
+            stream:true,max_tokens:settings.maxTokens,temperature:settings.temperature,top_p:settings.topP
+        },controller.signal);
+        await readStream(response,api,controller.signal,part => {
+            controller.signal.throwIfAborted();
+            draft.content += part;
+            bubble.append(document.createTextNode(part));
+            list.scrollTop = list.scrollHeight;
+        });
+        controller.signal.throwIfAborted();
+        if (!draft.content.trim()) throw Error('未收到回复文本，请检查模型和流式接口。');
+        finished = true; notify('');
+    } catch (error) {
+        const reason = controller.signal.reason || error;
+        notify((reason.name === 'AbortError' ? '已停止生成。' : explain(reason)) + (draft.content.trim() ? ' 已保留收到的内容。' : ''));
+    } finally {
+        clearTimeout(timer); generation = null;
+        $('stopBtn').hidden = true; $('sendBtn').hidden = false;
+        // Commit once, including partial replies. An empty retry keeps the old answer.
+        if (draft.content.trim()) {
+            if (replace) role.messages.pop();
+            role.messages.push(draft); saveState();
+        }
+        render();
+        try { if (finished) await summarize(role); }
+        catch (error) { notify('总结失败，原消息已保留。'+explain(error)); }
+        finally { busy = false; render(); }
+    }
 }
 function fitInput() {
     const input = $('messageInput');
